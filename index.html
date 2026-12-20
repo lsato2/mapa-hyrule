@@ -981,6 +981,8 @@ fetch("data.json").then(r=>r.json()).then(d=>{
  MATS=d.mats.map(r=>{const a=[r[0],r[1],r[2]];a.cat=r[0]===6?"m:fairy":MATCAT[r[1]];a.n=0;return a});
  const P=d.pts;for(let i=0;i<P.length;i+=3){const s=P[i];MATS[s].n++;ALL.push({id:"p"+(i/3),cat:MATS[s].cat,sp:s,en:MATS[s][2],px:P[i+1],py:P[i+2]})}
  SHI=d.shi||{};SHQ=d.shq||{};QSH=d.qsh||{};DRAG=d.drag;TW=d.tw;GRID_S=d.grid;CS=d.cs;GW=d.gw;GH=d.gh;for(const m of ALL)m.t=towerAt(m.px,m.py);index();buildCats();render();
+ const qs=new URLSearchParams(location.search);if(qs.has("importar")){fetch("progresso-lucas.json").then(r=>r.json()).then(p=>{let n=0;for(const id of (p.found||[]))if(typeof id==="string"&&!found[id]){found[id]=1;n++}LS.set("h-found",found);render();$("save").textContent=n+" marcações importadas para este navegador.";history.replaceState(null,"",location.pathname)}).catch(()=>{$("save").textContent="Não foi possível importar as marcações."})}
+
  if(window.claude&&claude.use)Promise.all([claude.use("db"),claude.use("user")]).then(async([x,u])=>{owner=u?((await u.isOwner())??false):false;if(x){db=x;syncOn()}else $("save").textContent="Salvando neste aparelho."}).catch(()=>$("save").textContent="Salvando neste aparelho.");
  else $("save").textContent="Salvando neste aparelho."}).catch(()=>$("stat").textContent="Não foi possível carregar os marcadores.");
 }
