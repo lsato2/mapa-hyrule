@@ -761,7 +761,6 @@ dialog label{display:block;font-size:13px;color:var(--mut);margin:8px 0 4px}
 .pr span:last-of-type{color:var(--mut);font-variant-numeric:tabular-nums}
 #fs{position:absolute;top:12px;left:12px;z-index:1000}
 #fs[hidden]{display:none}
-#spo{display:none;position:absolute;top:66px;left:50%;transform:translateX(-50%);z-index:999;background:#122229f2;border:1px solid var(--or);color:var(--ink);padding:9px 14px;border-radius:10px;font-size:14px;width:max-content;max-width:calc(100% - 24px);text-align:center}
 @media(max-width:760px){ #fs{left:auto;right:12px}
 
  #side{position:absolute;left:0;right:0;bottom:0;width:auto;height:88%;border-right:0;border-top:1px solid var(--line);border-radius:16px 16px 0 0;transform:translateY(105%);transition:transform .25s}
@@ -782,7 +781,6 @@ dialog label{display:block;font-size:13px;color:var(--mut);margin:8px 0 4px}
       <p class="note">Os nomes começam em inglês. Toque num local e use "Nome em PT" para gravar o nome que aparece no seu jogo.</p>
       <input id="q" class="in" type="search" placeholder="Buscar (nome em inglês ou já traduzido por você)" autocomplete="off">
       <div id="res"></div>
-      <label class="opt"><input type="checkbox" id="spoil"> Modo sem spoiler: só mostra regiões com a torre ativada</label>
       <label class="opt"><input type="checkbox" id="hideFound"> Ocultar o que já encontrei</label>
       <label class="opt"><input type="checkbox" id="onlyEn"> Só locais ainda sem nome em português</label>
       <div class="row"><button class="btn" id="none">Ocultar tudo</button><button class="btn" id="addBtn">+ Meu marcador</button></div>
@@ -794,7 +792,6 @@ dialog label{display:block;font-size:13px;color:var(--mut);margin:8px 0 4px}
     <div id="map"></div>
     <button id="tg" class="fab">Filtros</button>
     <button id="fs" class="fab" aria-label="Tela cheia">Tela cheia</button>
-    <div id="spo">Modo sem spoiler: toque numa torre e marque "Torre ativada" para revelar a região.</div>
     <div id="hint">Toque no mapa para posicionar o marcador</div>
     <div id="zh" style="display:none;position:absolute;bottom:16px;left:50%;transform:translateX(-50%);z-index:1000;background:#122229ee;border:1px solid var(--line);padding:8px 14px;border-radius:10px;font-size:14px;white-space:nowrap">Aproxime o mapa para ver materiais e fauna</div>
   </div>
@@ -833,7 +830,7 @@ const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){re
 let SHI={},SHQ={},QSH={},ALL=[],MATS=[],PTS=[],DRAG=[],names=LS.get("h-names",{}),found=LS.get("h-found",{}),mine=LS.get("h-mine",{});
 let spOff=LS.get("h-spoff",{}),collapsed=LS.get("h-col",{"Missões":1,"Equipamentos e itens em baús":1,"Materiais":1,"Fauna":1,"Inimigos":1});
 const saved=LS.get("h-cats2",null);if(saved)for(const k in saved)if(CAT[k])CAT[k].on=saved[k];
-let db=null,owner=false,locNames=LS.get("h-names-local",{}),TW=[],GRID_S="",CS=240,GW=100,GH=84,spoil=LS.get("h-spoil",true);
+let db=null,owner=false,locNames=LS.get("h-names-local",{}),TW=[],GRID_S="",CS=240,GW=100,GH=84;
 
 /* mapa */
 const S=128,W=24000,H=20000,xy=(x,y)=>L.latLng(-y/S,x/S),toPx=ll=>[ll.lng*S,-ll.lat*S];
@@ -888,7 +885,7 @@ function editName(k,en,w,row){row.style.display="none";const box=el("div","pe");
 function openP(m,ll){L.popup({autoPanPadding:[20,70],maxWidth:320}).setLatLng(ll).setContent(popup(m)).openOn(map)}
 /* render com recorte pela área visível */
 function visible(m){const c=CAT[m.cat];if(!c||!c.on)return false;if(m.sp!=null&&spOff[m.sp])return false;
- if(spoil&&m.cat!=="tower"&&m.cat!=="meu"&&m.t&&!found[m.t])return false;if($("hideFound").checked&&isFound(m))return false;if($("onlyEn").checked){const k=nkey(m);if(!k||names[k])return false}return true}
+ if($("hideFound").checked&&isFound(m))return false;if($("onlyEn").checked){const k=nkey(m);if(!k||names[k])return false}return true}
 let BY={};
 function index(){BY={};for(const m of ALL.concat(Object.values(mine)))(BY[m.cat]=BY[m.cat]||[]).push(m)}
 let rq=0;function render(){cancelAnimationFrame(rq);rq=requestAnimationFrame(draw)}
@@ -900,7 +897,6 @@ function draw(){layer.clearLayers();labels.clearLayers();const z=map.getZoom(),v
    const r=mat?4:k==="region"?4:BIG.has(k)?8:(CHEST.has(k)||NOEDIT.has(k))?5:6.5;
    layer.addLayer(L.circleMarker(ll,{renderer:rend,radius:r,color:"#08141b",weight:mat?1:2,fillColor:k==="region"?"#e6f1f4":c.col,fillOpacity:f?.28:.95,opacity:f?.4:1}).on("click",()=>openP(m,ll)))}}
  $("zh").style.display=(z<3&&Object.keys(CAT).some(k=>k.startsWith("m:")&&CAT[k].on))?"block":"none";
- $("spo").style.display=spoil&&!TW.some(t=>found[t])?"block":"none";
  routes.clearLayers();if(CAT.hestu.on&&BY.hestu){const hs=BY.hestu.slice().sort((a,b)=>a.id<b.id?-1:1);routes.addLayer(L.polyline(hs.map(m=>xy(m.px,m.py)),{renderer:rend,color:"#9be36b",weight:3,opacity:.85,dashArray:"4 8",interactive:false}))}if(CAT.dragon.on){const C={farosh:"#f4d03f",dinraal:"#ff6b4a",naydra:"#7fd3ff"};for(const d of DRAG)for(const s of d.s)routes.addLayer(L.polyline(s.map(p=>xy(p[0],p[1])),{renderer:rend,color:C[d.c]||"#6fe0c0",weight:3,opacity:.8,dashArray:"6 6",interactive:false}))}
  stats()}
 map.on("moveend",render);
@@ -930,7 +926,7 @@ $("hideFound").onchange=render;$("onlyEn").onchange=render;
 /* busca */
 const norm=s=>String(s).normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
 $("q").oninput=()=>{const q=norm($("q").value.trim()),R=$("res");if(q.length<2){R.style.display="none";return}
- const hits=[];for(const k in BY){if(k.startsWith("m:")||NOEDIT.has(k)||CHEST.has(k))continue;for(const m of BY[k]){if(spoil&&k!=="tower"&&m.t&&!found[m.t])continue;if(norm(m.en).includes(q)||(ptName(m)&&norm(ptName(m)).includes(q)))hits.push(m);if(hits.length>=40)break}}
+ const hits=[];for(const k in BY){if(k.startsWith("m:")||NOEDIT.has(k)||CHEST.has(k))continue;for(const m of BY[k]){if(norm(m.en).includes(q)||(ptName(m)&&norm(ptName(m)).includes(q)))hits.push(m);if(hits.length>=40)break}}
  R.innerHTML="";if(!hits.length)R.append(el("div","r","Nada encontrado"));
  hits.forEach(m=>{const r=el("div","r");const d=el("span","dot");d.style.cssText="width:10px;height:10px;background:"+CAT[m.cat].col;r.append(d,el("span",null,title(m)),el("small",null,CAT[m.cat].one));r.onclick=()=>go(m);R.append(r)});R.style.display="block"};
 function go(m){$("res").style.display="none";if(!CAT[m.cat].on){CAT[m.cat].on=true;saveCats()}$("app").classList.remove("open");map.setView(xy(m.px,m.py),Math.max(map.getZoom(),5));setTimeout(()=>openP(m,xy(m.px,m.py)),300)}
@@ -969,7 +965,6 @@ function progress(){const P=$("prog");if(!P)return;let a=0,b=0;
  $("pct").textContent=b?Math.round(a*100/b)+"% no geral":""}
 $("pgh").onclick=()=>{const g=$("pgrp");g.classList.toggle("col");collapsed["__prog"]=g.classList.contains("col")?1:0;LS.set("h-col",collapsed)};
 if(collapsed["__prog"])$("pgrp").classList.add("col");
-$("spoil").checked=spoil;$("spoil").onchange=()=>{spoil=$("spoil").checked;LS.set("h-spoil",spoil);render()};
 {const R=document.documentElement,can=!!(R.requestFullscreen||R.webkitRequestFullscreen),inFs=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
  if(!can)$("fs").hidden=true;
  const upd=()=>{$("fs").textContent=inFs()?"Sair da tela cheia":"Tela cheia";setTimeout(()=>map.invalidateSize(),200)};
