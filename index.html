@@ -827,7 +827,7 @@ const el=(t,cls,txt)=>{const e=document.createElement(t);if(cls)e.className=cls;
 const $=id=>document.getElementById(id);
 const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
-let SHI={},SHQ={},QSH={},ALL=[],MATS=[],PTS=[],DRAG=[],names=LS.get("h-names",{}),found=LS.get("h-found",{}),mine=LS.get("h-mine",{});
+let KP={},SHI={},SHQ={},QSH={},ALL=[],MATS=[],PTS=[],DRAG=[],names=LS.get("h-names",{}),found=LS.get("h-found",{}),mine=LS.get("h-mine",{});
 let spOff=LS.get("h-spoff",{}),collapsed=LS.get("h-col",{"Missões":1,"Equipamentos e itens em baús":1,"Materiais":1,"Fauna":1,"Inimigos":1});
 const saved=LS.get("h-cats2",null);if(saved)for(const k in saved)if(CAT[k])CAT[k].on=saved[k];
 let db=null,owner=false,locNames=LS.get("h-names-local",{}),TW=[],GRID_S="",CS=240,GW=100,GH=84;
@@ -845,7 +845,8 @@ const Atlas=L.GridLayer.extend({createTile(c,done){const t=document.createElemen
  getAtlas(c.z,c.x>>3,c.y>>3).then(img=>{t.getContext("2d").drawImage(img,(c.x&7)*256,(c.y&7)*256,256,256,0,0,256,256);done(null,t)}).catch(e=>done(e,t));return t}});
 new Atlas({tileSize:256,minNativeZoom:0,maxNativeZoom:6,noWrap:true,bounds,keepBuffer:2}).addTo(map);
 map.fitBounds(L.latLngBounds(xy(1800,1800),xy(22200,18300)));
-const layer=L.layerGroup().addTo(map),labels=L.layerGroup().addTo(map),routes=L.layerGroup().addTo(map),rend=L.canvas({padding:.3});
+const TOUCH=matchMedia("(pointer: coarse)").matches;
+const layer=L.layerGroup().addTo(map),labels=L.layerGroup().addTo(map),routes=L.layerGroup().addTo(map),rend=L.canvas({padding:.3,tolerance:TOUCH?14:3});
 
 /* nomes */
 function nkey(m){if(m.cat==="hestu"||m.cat==="meu"||NOEDIT.has(m.cat))return null;if(CHEST.has(m.cat))return "it:"+m.en;if(m.sp!=null)return "sp:"+m.sp;return m.id}
@@ -859,6 +860,7 @@ function popup(m){const w=el("div"),pt=ptName(m),k=nkey(m);
  if(k){if(pt)w.append(el("span","badge b-ok","✓ nome em português confirmado"));else w.append(el("span","badge b-en","nome em inglês, a confirmar no jogo"))}
  const info=[];if(pt)info.push("Em inglês: "+m.en);
  if(m.cat==="korok"&&m.x)info.push("Dica: "+m.x);
+ if(m.cat==="korok"&&KP[m.id]){const P=KP[m.id],dm=Math.round(Math.hypot(P[0][0]-m.px,P[0][1]-m.py)/2);info.push((P.length===2?"Corrida":"Trilha de flores")+": o desafio começa no ponto branco com borda verde, a "+dm+" m da semente. A linha tracejada mostra o caminho.")}
  if(m.cat==="memory"&&m.x)info.push("Título (em inglês): "+m.x);
  if(m.cat==="shop"&&m.x)info.push(m.x);
  if(m.cat==="hestu"&&m.x)info.push(m.x);
@@ -874,6 +876,7 @@ function popup(m){const w=el("div"),pt=ptName(m),k=nkey(m);
   const h=el("details");h.append(el("summary",null,"Como revelar (contém spoiler)"),el("p",null,hq[1]),el("p",null,"Dica: "+hq[2]),el("small",null,"Dica da comunidade traduzida. Alguns detalhes podem variar."));b.append(h);w.append(b)}
  const row=el("div","row");
  if(m.sp==null){const tw=m.cat==="tower";const f=el("button","btn"+(isFound(m)?" on":""),isFound(m)?(tw?"✓ Torre ativada":"✓ Encontrado"):(tw?"Torre ativada":"Marcar encontrado"));f.onclick=()=>{setFound(m,!isFound(m));map.closePopup()};row.append(f)}
+ if(m.cat==="korok"&&KP[m.id]){const P=KP[m.id],s=xy(P[0][0],P[0][1]),v=el("button","btn","Ver início");v.onclick=ev=>{ev.stopPropagation();map.closePopup();map.setView(s,Math.max(map.getZoom(),6));setTimeout(()=>openP(m,s),300)};row.append(v)}
  if(m.cat==="meu"){const d=el("button","btn","Excluir");d.onclick=()=>{delMine(m);map.closePopup()};row.append(d)}
  else if(k){const e=el("button","btn","Nome em PT");e.onclick=ev=>{ev.stopPropagation();editName(k,m.en,w,row)};row.append(e)}
  if(row.children.length)w.append(row);return w}
@@ -894,7 +897,8 @@ function draw(){layer.clearLayers();labels.clearLayers();const z=map.getZoom(),v
   const mat=k.startsWith("m:");if(mat&&z<3)continue;
   for(const m of BY[k]){if(!visible(m))continue;const ll=xy(m.px,m.py);if(!vb.contains(ll))continue;const f=isFound(m);
    if(k==="region"){const pt=ptName(m);labels.addLayer(L.marker(ll,{icon:L.divIcon({className:"",html:'<div class="lbl'+(pt?"":" en")+'">'+esc(title(m))+"</div>",iconSize:[0,0]}),interactive:false}))}
-   const r=mat?4:k==="region"?4:BIG.has(k)?8:(CHEST.has(k)||NOEDIT.has(k))?5:6.5;
+   const r=(mat?4:k==="region"?4:BIG.has(k)?8:(CHEST.has(k)||NOEDIT.has(k))?5:6.5)+(TOUCH&&!mat&&k!=="region"?1.5:0);
+   if(k==="korok"&&KP[m.id]&&z>=3){const P=KP[m.id],s=xy(P[0][0],P[0][1]);layer.addLayer(L.polyline(P.map(p=>xy(p[0],p[1])),{renderer:rend,color:c.col,weight:2.5,opacity:f?.3:.9,dashArray:"3 6",interactive:false}));layer.addLayer(L.circleMarker(s,{renderer:rend,radius:r+1,color:c.col,weight:3,fillColor:"#ffffff",fillOpacity:f?.3:1,opacity:f?.4:1}).on("click",()=>openP(m,s)))}
    layer.addLayer(L.circleMarker(ll,{renderer:rend,radius:r,color:"#08141b",weight:mat?1:2,fillColor:k==="region"?"#e6f1f4":c.col,fillOpacity:f?.28:.95,opacity:f?.4:1}).on("click",()=>openP(m,ll)))}}
  $("zh").style.display=(z<3&&Object.keys(CAT).some(k=>k.startsWith("m:")&&CAT[k].on))?"block":"none";
  routes.clearLayers();if(CAT.hestu.on&&BY.hestu){const hs=BY.hestu.slice().sort((a,b)=>a.id<b.id?-1:1);routes.addLayer(L.polyline(hs.map(m=>xy(m.px,m.py)),{renderer:rend,color:"#9be36b",weight:3,opacity:.85,dashArray:"4 8",interactive:false}))}if(CAT.dragon.on){const C={farosh:"#f4d03f",dinraal:"#ff6b4a",naydra:"#7fd3ff"};for(const d of DRAG)for(const s of d.s)routes.addLayer(L.polyline(s.map(p=>xy(p[0],p[1])),{renderer:rend,color:C[d.c]||"#6fe0c0",weight:3,opacity:.8,dashArray:"6 6",interactive:false}))}
@@ -975,7 +979,7 @@ fetch("data.json").then(r=>r.json()).then(d=>{
  ALL=d.m.map(r=>({id:r[0],cat:r[1],en:r[2],px:r[3],py:r[4],x:r[5]}));
  MATS=d.mats.map(r=>{const a=[r[0],r[1],r[2]];a.cat=r[0]===6?"m:fairy":MATCAT[r[1]];a.n=0;return a});
  const P=d.pts;for(let i=0;i<P.length;i+=3){const s=P[i];MATS[s].n++;ALL.push({id:"p"+(i/3),cat:MATS[s].cat,sp:s,en:MATS[s][2],px:P[i+1],py:P[i+2]})}
- SHI=d.shi||{};SHQ=d.shq||{};QSH=d.qsh||{};DRAG=d.drag;TW=d.tw;GRID_S=d.grid;CS=d.cs;GW=d.gw;GH=d.gh;for(const m of ALL)m.t=towerAt(m.px,m.py);index();buildCats();render();
+ KP=d.kp||{};SHI=d.shi||{};SHQ=d.shq||{};QSH=d.qsh||{};DRAG=d.drag;TW=d.tw;GRID_S=d.grid;CS=d.cs;GW=d.gw;GH=d.gh;for(const m of ALL)m.t=towerAt(m.px,m.py);index();buildCats();render();
  const qs=new URLSearchParams(location.search);if(qs.has("importar")){fetch("progresso-lucas.json").then(r=>r.json()).then(p=>{let n=0;for(const id of (p.found||[]))if(typeof id==="string"&&!found[id]){found[id]=1;n++}LS.set("h-found",found);render();$("save").textContent=n+" marcações importadas para este navegador.";history.replaceState(null,"",location.pathname)}).catch(()=>{$("save").textContent="Não foi possível importar as marcações."})}
 
  if(window.claude&&claude.use)Promise.all([claude.use("db"),claude.use("user")]).then(async([x,u])=>{owner=u?((await u.isOwner())??false):false;if(x){db=x;syncOn()}else $("save").textContent="Salvando neste aparelho."}).catch(()=>$("save").textContent="Salvando neste aparelho.");
