@@ -809,7 +809,7 @@ dialog label{display:block;font-size:13px;color:var(--mut);margin:8px 0 4px}
 {
 /* grupos: [nome, [[id, rótulo, cor, ligado, singular]]] ; ids "m:" são materiais */
 const GROUPS=[
- ["Colecionáveis",[["shrine","Santuários","#f0973a",1,"Santuário"],["dlcshrine","Santuários do DLC","#c06ad6",0,"Santuário do DLC"],["tower","Torres Sheikah","#5fd4e8",1,"Torre Sheikah"],["korok","Sementes Korok","#7ccf6a",0,"Semente Korok"],["memory","Memórias","#f4e3a1",0,"Memória"],["meu","Meus marcadores","#ffffff",1,"Meu marcador"]]],
+ ["Colecionáveis",[["shrine","Santuários visíveis","#f0973a",1,"Santuário"],["shrinehid","Santuários escondidos","#ffd166",1,"Santuário escondido"],["dlcshrine","Santuários do DLC","#c06ad6",0,"Santuário do DLC"],["tower","Torres Sheikah","#5fd4e8",1,"Torre Sheikah"],["korok","Sementes Korok","#7ccf6a",0,"Semente Korok"],["memory","Memórias","#f4e3a1",0,"Memória"],["meu","Meus marcadores","#ffffff",1,"Meu marcador"]]],
  ["Missões",[["mainquest","Missões principais","#ff6b5e",0,"Missão principal"],["sidequest","Missões secundárias","#f6c35b",0,"Missão secundária"],["shrinequest","Missões de santuário","#ffa94d",0,"Missão de santuário"]]],
  ["Lugares",[["town","Vilas","#ffd36b",1,"Vila"],["stable","Estábulos","#c9a06a",1,"Estábulo"],["fairy","Grandes Fadas","#ff8fd1",0,"Grande Fada"],["divinebeast","Feras Divinas","#e0558f",1,"Fera Divina"],["lab","Laboratórios","#8fe3ff",0,"Laboratório"],["landmark","Pontos de referência","#d7c7a5",0,"Ponto de referência"],["shop","Lojas","#9fd9a0",0,"Loja"],["pot","Panelas","#ffb37a",0,"Panela"],["statue","Estátuas da Deusa","#e9e4ff",0,"Estátua da Deusa"],["region","Nomes de locais","#e6f1f4",1,"Local"],["hestu","Hestu (troca de sementes Korok)","#9be36b",1,"Hestu"]]],
  ["Equipamentos e itens em baús",[["weapon","Armas","#e07a5f",0,"Arma (baú)"],["bow","Arcos","#d9b24a",0,"Arco (baú)"],["shield","Escudos","#8aa6c1",0,"Escudo (baú)"],["armorc","Armaduras","#b98ad6",0,"Armadura (baú)"],["rupee","Rupias","#5fd47a",0,"Rupias (baú)"],["gem","Gemas e minérios","#7fd6e8",0,"Gema (baú)"],["arrow","Flechas","#c9c9c9",0,"Flechas (baú)"],["chestother","Outros itens","#a08c6c",0,"Item (baú)"]]],
@@ -866,10 +866,10 @@ function popup(m){const w=el("div"),pt=ptName(m),k=nkey(m);
  if(m.sp!=null)info.push("O nome vale para todos os pontos desta espécie.");
  if(m.note)info.push(m.note);
  info.forEach(t=>w.append(el("div","pd",t)));
- if(m.cat==="shrine"||m.cat==="dlcshrine"){const s=SHI[m.en];if(s){if(s[0])w.append(el("div","pd","Tipo: "+s[0]));if(s[1])w.append(el("div","pd","Prêmio (em inglês): "+s[1]))}}
- const hq=(m.cat==="shrine"||m.cat==="dlcshrine")?SHQ[m.en]:m.cat==="shrinequest"?QSH[m.en]:null;
+ if(m.cat==="shrine"||m.cat==="shrinehid"||m.cat==="dlcshrine"){const s=SHI[m.en];if(s){if(s[0])w.append(el("div","pd","Tipo: "+s[0]));if(s[1])w.append(el("div","pd","Prêmio (em inglês): "+s[1]))}}
+ const hq=(m.cat==="shrine"||m.cat==="shrinehid"||m.cat==="dlcshrine")?SHQ[m.en]:m.cat==="shrinequest"?QSH[m.en]:null;
  if(hq){const b=el("div","hid");
-  if(m.cat==="shrinequest"){b.append(el("b",null,"Esta missão revela um santuário escondido"));const t=hq[0]&&ALL.find(x=>x.en===hq[0]&&x.cat==="shrine");if(t)b.append(el("div",null,"Santuário: "+title(t)))}
+  if(m.cat==="shrinequest"){b.append(el("b",null,"Esta missão revela um santuário escondido"));const t=hq[0]&&ALL.find(x=>x.en===hq[0]&&(x.cat==="shrinehid"||x.cat==="shrine"));if(t)b.append(el("div",null,"Santuário: "+title(t)))}
   else{b.append(el("b",null,"Santuário escondido"));b.append(el("div",null,"Aparece com a missão: "+hq[0]+" (nome em inglês)"))}
   const h=el("details");h.append(el("summary",null,"Como revelar (contém spoiler)"),el("p",null,hq[1]),el("p",null,"Dica: "+hq[2]),el("small",null,"Dica da comunidade traduzida. Alguns detalhes podem variar."));b.append(h);w.append(b)}
  const row=el("div","row");
@@ -958,9 +958,9 @@ function syncOn(){$("save").textContent="Conectando ao armazenamento…";const t
 
 function towerAt(x,y){const gx=Math.min(GW-1,Math.max(0,Math.floor(x/CS))),gy=Math.min(GH-1,Math.max(0,Math.floor(y/CS)));return TW[GRID_S.charCodeAt(gy*GW+gx)-97]}
 /* progresso */
-const PROG=[["tower","Torres ativadas"],["shrine","Santuários"],["dlcshrine","Santuários do DLC"],["korok","Sementes Korok"],["memory","Memórias"],["divinebeast","Feras Divinas"],["mainquest","Missões principais"],["sidequest","Missões secundárias"],["shrinequest","Missões de santuário"]];
+const PROG=[["tower","Torres ativadas"],["shrine+shrinehid","Santuários"],["dlcshrine","Santuários do DLC"],["korok","Sementes Korok"],["memory","Memórias"],["divinebeast","Feras Divinas"],["mainquest","Missões principais"],["sidequest","Missões secundárias"],["shrinequest","Missões de santuário"]];
 function progress(){const P=$("prog");if(!P)return;let a=0,b=0;
- P.innerHTML=PROG.map(([k,l])=>{const L=BY[k]||[],n=L.length,f=L.filter(m=>found[m.id]).length;if(k!=="dlcshrine"){a+=f;b+=n}const p=n?Math.round(f*100/n):0;
+ P.innerHTML=PROG.map(([k,l])=>{const L=k.split("+").flatMap(x=>BY[x]||[]),n=L.length,f=L.filter(m=>found[m.id]).length;if(k!=="dlcshrine"){a+=f;b+=n}const p=n?Math.round(f*100/n):0;
   return '<div class="pr"><span>'+esc(l)+'</span><span>'+f+'/'+n+' · '+p+'%</span><div class="bar"><i style="width:'+p+'%"></i></div></div>'}).join("");
  $("pct").textContent=b?Math.round(a*100/b)+"% no geral":""}
 $("pgh").onclick=()=>{const g=$("pgrp");g.classList.toggle("col");collapsed["__prog"]=g.classList.contains("col")?1:0;LS.set("h-col",collapsed)};
